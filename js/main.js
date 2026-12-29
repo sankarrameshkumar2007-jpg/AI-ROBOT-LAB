@@ -511,42 +511,40 @@
     feedbackText.textContent = "";
     feedbackText.className = "feedback-text";
 
-    const all = AIConceptDB.getAll();
-    const target = all[Math.floor(Math.random() * all.length)];
-    currentConcept = target;
+    const q = AIQuestionBank.getRandom(currentConcept ? currentConcept.id : null);
+    currentConcept = q;
 
-    // Pick 3 distractors
-    const distractors = all
-      .filter((c) => c.id !== target.id)
-      .sort(() => Math.random() - 0.5)
-      .slice(0, 3);
+    // Shuffle options while tracking the correct answer
+    const indexedOptions = q.options.map((text, idx) => ({
+      text,
+      isCorrect: idx === q.correctIndex,
+    }));
+    indexedOptions.sort(() => Math.random() - 0.5);
 
-    const options = [target, ...distractors].sort(() => Math.random() - 0.5);
-
-    questionText.textContent = `Which AI concept matches: "${target.summary}"`;
+    questionText.textContent = `[${q.category}] ${q.question}`;
     cardsGrid.innerHTML = "";
 
-    options.forEach((concept) => {
+    indexedOptions.forEach((opt, i) => {
       const card = document.createElement("button");
       card.type = "button";
       card.className = "concept-card";
       card.innerHTML = `
         <div class="card-meta">
-          <span>${concept.category}</span>
-          <span class="card-difficulty">${concept.difficulty}</span>
+          <span>Option ${String.fromCharCode(65 + i)}</span>
+          <span class="card-difficulty">${q.category}</span>
         </div>
-        <div class="card-title">${concept.title}</div>
+        <div class="card-title">${opt.text}</div>
       `;
 
       card.addEventListener("click", () => {
         if (roundLocked || mode !== "playing") return;
 
-        if (concept.id === currentConcept.id) {
+        if (opt.isCorrect) {
           roundLocked = true;
           card.classList.add("correct");
           score += 10;
           scoreDisplay.textContent = score;
-          feedbackText.textContent = `Correct! Example: ${concept.example}`;
+          feedbackText.textContent = `Correct! ${q.explanation}`;
           feedbackText.className = "feedback-text correct";
           robot.reactPat();
 
@@ -554,11 +552,11 @@
             btn.disabled = true;
           });
 
-          nextRoundTimer = setTimeout(loadQuestion, 1400);
+          nextRoundTimer = setTimeout(loadQuestion, 1700);
         } else {
           card.classList.add("wrong");
           card.disabled = true;
-          feedbackText.textContent = `Not quite! Hint: Category is ${currentConcept.category}.`;
+          feedbackText.textContent = "Not quite! Try another option.";
           feedbackText.className = "feedback-text wrong";
           robot.reactBounce();
         }
