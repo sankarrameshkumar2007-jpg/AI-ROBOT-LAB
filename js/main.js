@@ -40,17 +40,9 @@
     { x: Math.max(240, window.innerWidth - 180), y: Math.max(200, window.innerHeight - 130), speed: 48, dir: -1, phase: 2.1 },
   ];
 
-  // Starter autonomous 2D robot
-  const createRobot = () => ({
-    x: window.innerWidth / 2,
-    y: window.innerHeight / 2,
-    radius: 24,
-    speedX: 145,
-    speedY: 100,
-    angle: 0,
-  });
-
-  let robot = createRobot();
+  // Cute futuristic training robot
+  let robot = new TrainingRobot(window.innerWidth / 2, window.innerHeight / 2);
+  const keys = {};
 
   function drawGrid(ctx, width, height, step = 44, alpha = 0.09) {
     ctx.save();
@@ -431,34 +423,7 @@
   }
 
   function drawRobot(ctx, r) {
-    ctx.save();
-    ctx.translate(r.x, r.y);
-    ctx.rotate(r.angle);
-
-    ctx.shadowColor = "rgba(34, 211, 238, 0.5)";
-    ctx.shadowBlur = 16;
-
-    ctx.fillStyle = "#162647";
-    ctx.strokeStyle = "#22d3ee";
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(0, 0, r.radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.shadowBlur = 0;
-
-    ctx.fillStyle = "#22d3ee";
-    ctx.beginPath();
-    ctx.arc(r.radius * 0.52, 0, 5.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = "#22c55e";
-    ctx.beginPath();
-    ctx.arc(-6, 0, 3.8, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
+    r.draw(ctx);
   }
 
   function updateHUD({ fps, elapsedTime, running }) {
@@ -501,26 +466,7 @@
       updateBackground(dt, engine.width, engine.height);
 
       if (mode === "playing") {
-        robot.x += robot.speedX * dt;
-        robot.y += robot.speedY * dt;
-
-        if (robot.x - robot.radius < 0) {
-          robot.x = robot.radius;
-          robot.speedX = Math.abs(robot.speedX);
-        } else if (robot.x + robot.radius > engine.width) {
-          robot.x = engine.width - robot.radius;
-          robot.speedX = -Math.abs(robot.speedX);
-        }
-
-        if (robot.y - robot.radius < 0) {
-          robot.y = robot.radius;
-          robot.speedY = Math.abs(robot.speedY);
-        } else if (robot.y + robot.radius > engine.height) {
-          robot.y = engine.height - robot.radius;
-          robot.speedY = -Math.abs(robot.speedY);
-        }
-
-        robot.angle = Math.atan2(robot.speedY, robot.speedX);
+        robot.update(dt, { width: engine.width, height: engine.height }, keys);
         timeDisplay.textContent = `${engine.elapsedTime.toFixed(1)}s`;
       }
     },
@@ -557,7 +503,8 @@
 
   function startGame() {
     mode = "playing";
-    robot = createRobot();
+    robot = new TrainingRobot(engine.width / 2, engine.height / 2);
+    robot.setExpression("happy", 1.2);
     engine.reset();
     mainMenu.classList.add("hidden");
     instructionsModal.classList.add("hidden");
@@ -585,7 +532,8 @@
 
   resetBtn.addEventListener("click", () => {
     if (mode !== "playing") return;
-    robot = createRobot();
+    robot = new TrainingRobot(engine.width / 2, engine.height / 2);
+    robot.setExpression("happy", 1.0);
     engine.reset();
     if (!engine.running) {
       drawLabBackdrop(engine.ctx, engine.width, engine.height, engine.elapsedTime);
@@ -605,10 +553,27 @@
   menuBtn.addEventListener("click", showMenu);
 
   window.addEventListener("keydown", (e) => {
+    keys[e.code] = true;
     if (e.code === "Space" && mode === "playing") {
       e.preventDefault();
       const isRunning = engine.toggle();
       updateHUD({ fps: engine.fps, elapsedTime: engine.elapsedTime, running: isRunning });
+    }
+  });
+
+  window.addEventListener("keyup", (e) => {
+    keys[e.code] = false;
+  });
+
+  canvas.addEventListener("click", (e) => {
+    if (mode !== "playing") return;
+    const rect = canvas.getBoundingClientRect();
+    const cx = e.clientX - rect.left;
+    const cy = e.clientY - rect.top;
+    if (robot.isPointInside(cx, cy)) {
+      robot.reactPat();
+    } else {
+      robot.setTarget(cx, cy);
     }
   });
 
