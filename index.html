@@ -8,7 +8,7 @@
 </head>
 <body>
   <div class="app">
-    <header class="lab-header">
+    <header class="lab-header" id="labHeader">
       <div class="brand">
         <span class="status-dot" id="statusDot"></span>
         <h1>AI Robot Lab</h1>
@@ -16,20 +16,59 @@
       <div class="hud">
         <span class="hud-item">FPS: <strong id="fpsDisplay">0</strong></span>
         <span class="hud-item">Time: <strong id="timeDisplay">0.0s</strong></span>
-        <span class="hud-item">State: <strong id="stateDisplay">Running</strong></span>
+        <span class="hud-item">State: <strong id="stateDisplay">Menu</strong></span>
       </div>
     </header>
 
     <main class="stage-container">
-      <canvas id="labCanvas" width="960" height="540">
-        Your browser does not support the HTML5 Canvas element.
-      </canvas>
+      <div class="canvas-wrapper">
+        <canvas id="labCanvas" width="960" height="540">
+          Your browser does not support the HTML5 Canvas element.
+        </canvas>
+
+        <!-- Futuristic Main Menu Overlay -->
+        <section class="overlay menu-overlay" id="mainMenu" aria-label="Main Menu">
+          <div class="menu-card">
+            <p class="menu-badge">2D ROBOTICS SIMULATION</p>
+            <h2 class="game-title">AI ROBOT <span>LAB</span></h2>
+            <p class="menu-subtitle">
+              Program, test, and navigate autonomous 2D units inside a next-gen cyber laboratory.
+            </p>
+            <div class="menu-actions">
+              <button id="playBtn" class="menu-btn menu-btn-play" type="button">
+                &#9654; PLAY
+              </button>
+              <button id="instructionsBtn" class="menu-btn menu-btn-secondary" type="button">
+                &#9432; INSTRUCTIONS
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Instructions Modal Overlay -->
+        <section class="overlay instructions-overlay hidden" id="instructionsModal" aria-label="Instructions">
+          <div class="modal-card">
+            <h3 class="modal-title">HOW TO PLAY</h3>
+            <ul class="instructions-list">
+              <li><strong>Objective:</strong> Monitor and guide your 2D AI robot through the laboratory arena.</li>
+              <li><strong>Pause / Resume:</strong> Use the bottom control bar or press <code>Space</code> to toggle the simulation.</li>
+              <li><strong>Reset:</strong> Click <strong>Reset</strong> to return the robot to the center spawn point.</li>
+              <li><strong>Grid Overlay:</strong> Toggle the lab coordinate grid to inspect robot movement and bounds.</li>
+              <li><strong>Return to Menu:</strong> Click <strong>Menu</strong> anytime to go back to the main screen.</li>
+            </ul>
+            <button id="closeInstructionsBtn" class="menu-btn menu-btn-play" type="button">
+              BACK TO MENU
+            </button>
+          </div>
+        </section>
+      </div>
     </main>
 
-    <footer class="controls-bar">
+    <footer class="controls-bar" id="controlsBar">
       <button id="toggleRunBtn" class="btn btn-primary" type="button">Pause</button>
       <button id="resetBtn" class="btn" type="button">Reset</button>
       <button id="toggleGridBtn" class="btn" type="button">Hide Grid</button>
+      <button id="menuBtn" class="btn btn-menu" type="button">Menu</button>
     </footer>
   </div>
 
