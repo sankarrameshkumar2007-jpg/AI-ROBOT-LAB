@@ -149,6 +149,212 @@
     ctx.restore();
   }
 
+  function drawCircuitBoardPanels(ctx, width, height, time) {
+    const pulse = (time * 0.65) % 1;
+    const panels = [
+      { x: 24, y: height * 0.34, w: 120, h: 110 },
+      { x: width - 144, y: height * 0.34, w: 120, h: 110 },
+    ];
+
+    panels.forEach((p, idx) => {
+      ctx.save();
+      ctx.fillStyle = "rgba(8, 22, 42, 0.85)";
+      ctx.strokeStyle = "rgba(34, 211, 238, 0.35)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(p.x, p.y, p.w, p.h, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // PCB traces
+      const traces = [
+        [[p.x + 14, p.y + 22], [p.x + 56, p.y + 22], [p.x + 76, p.y + 42], [p.x + p.w - 14, p.y + 42]],
+        [[p.x + 14, p.y + 56], [p.x + 42, p.y + 56], [p.x + 62, p.y + 76], [p.x + p.w - 14, p.y + 76]],
+        [[p.x + 20, p.y + 90], [p.x + 86, p.y + 90], [p.x + p.w - 16, p.y + 62]],
+      ];
+
+      traces.forEach((pts, tIdx) => {
+        ctx.strokeStyle = "rgba(34, 211, 238, 0.32)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        pts.forEach(([tx, ty], i) => (i === 0 ? ctx.moveTo(tx, ty) : ctx.lineTo(tx, ty)));
+        ctx.stroke();
+
+        // Glowing solder pads
+        const last = pts[pts.length - 1];
+        ctx.fillStyle = "rgba(34, 211, 238, 0.85)";
+        ctx.beginPath();
+        ctx.arc(pts[0][0], pts[0][1], 3, 0, Math.PI * 2);
+        ctx.arc(last[0], last[1], 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Animated data pulse along trace
+        const t = (pulse + tIdx * 0.3 + idx * 0.2) % 1;
+        const seg = Math.min(pts.length - 2, Math.floor(t * (pts.length - 1)));
+        const localT = t * (pts.length - 1) - seg;
+        const px = pts[seg][0] + (pts[seg + 1][0] - pts[seg][0]) * localT;
+        const py = pts[seg][1] + (pts[seg + 1][1] - pts[seg][1]) * localT;
+        ctx.fillStyle = "#67e8f9";
+        ctx.shadowColor = "#22d3ee";
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(px, py, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      });
+      ctx.restore();
+    });
+  }
+
+  function drawDigitalScreens(ctx, width, time) {
+    // Left wall holographic screen (waveform graph)
+    const sx1 = Math.max(24, width * 0.04);
+    const sy1 = 36;
+    const sw = 180;
+    const sh = 92;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(7, 20, 42, 0.8)";
+    ctx.strokeStyle = "rgba(34, 211, 238, 0.55)";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.roundRect(sx1, sy1, sw, sh, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // Live sine waveform
+    ctx.strokeStyle = "#22d3ee";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 12; x < sw - 12; x += 4) {
+      const y = sy1 + sh * 0.52 + Math.sin(x * 0.09 + time * 4) * 16 + Math.cos(x * 0.04 - time * 2) * 6;
+      if (x === 12) ctx.moveTo(sx1 + x, y);
+      else ctx.lineTo(sx1 + x, y);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(148, 226, 255, 0.75)";
+    ctx.font = "600 10px 'Segoe UI', sans-serif";
+    ctx.fillText("NEURAL WAVE MONITOR", sx1 + 12, sy1 + 16);
+
+    // Right wall holographic screen (status bars + mini radar)
+    const sx2 = width - sw - sx1;
+    ctx.fillStyle = "rgba(7, 20, 42, 0.8)";
+    ctx.strokeStyle = "rgba(34, 211, 238, 0.55)";
+    ctx.beginPath();
+    ctx.roundRect(sx2, sy1, sw, sh, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(148, 226, 255, 0.75)";
+    ctx.fillText("SYSTEM DIAGNOSTICS", sx2 + 12, sy1 + 16);
+
+    for (let i = 0; i < 4; i += 1) {
+      const barW = 48 + Math.sin(time * 2.2 + i * 1.4) * 28;
+      ctx.fillStyle = "rgba(34, 211, 238, 0.16)";
+      ctx.fillRect(sx2 + 12, sy1 + 28 + i * 14, 86, 7);
+      ctx.fillStyle = i === 2 ? "#22c55e" : "#22d3ee";
+      ctx.fillRect(sx2 + 12, sy1 + 28 + i * 14, barW, 7);
+    }
+
+    // Mini rotating radar
+    const rx = sx2 + sw - 38;
+    const ry = sy1 + 54;
+    ctx.strokeStyle = "rgba(34, 211, 238, 0.45)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(rx, ry, 24, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(rx, ry, 12, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const sweep = time * 2.5;
+    ctx.strokeStyle = "#22d3ee";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(rx, ry);
+    ctx.lineTo(rx + Math.cos(sweep) * 24, ry + Math.sin(sweep) * 24);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawComputerWorkstation(ctx, x, floorY, time, flip = 1) {
+    ctx.save();
+    // Desk surface
+    ctx.fillStyle = "#111e38";
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.4)";
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(x, floorY - 52, 130, 10);
+    ctx.strokeRect(x, floorY - 52, 130, 10);
+
+    // Desk legs
+    ctx.fillStyle = "#0b1428";
+    ctx.fillRect(x + 12, floorY - 42, 8, 42);
+    ctx.fillRect(x + 110, floorY - 42, 8, 42);
+
+    // Dual glowing monitors
+    [16, 68].forEach((mx, i) => {
+      ctx.fillStyle = "#071a33";
+      ctx.strokeStyle = "#22d3ee";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(x + mx, floorY - 94, 46, 32, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      // Stand
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(x + mx + 19, floorY - 62, 8, 10);
+
+      // Blinking code lines inside monitor
+      ctx.fillStyle = i === 0 ? "rgba(34, 211, 238, 0.7)" : "rgba(34, 197, 94, 0.7)";
+      for (let l = 0; l < 3; l += 1) {
+        const lw = 14 + ((Math.sin(time * 3 + l + i) + 1) * 10);
+        ctx.fillRect(x + mx + 6, floorY - 86 + l * 8, lw, 3);
+      }
+    });
+
+    // Server tower next to desk
+    const sx = flip === 1 ? x - 34 : x + 138;
+    ctx.fillStyle = "#0c1730";
+    ctx.strokeStyle = "rgba(34, 211, 238, 0.35)";
+    ctx.fillRect(sx, floorY - 86, 26, 86);
+    ctx.strokeRect(sx, floorY - 86, 26, 86);
+
+    for (let i = 0; i < 6; i += 1) {
+      const on = Math.sin(time * 5 + i * 1.9 + flip) > 0;
+      ctx.fillStyle = on ? (i % 3 === 0 ? "#22c55e" : "#22d3ee") : "rgba(34, 211, 238, 0.15)";
+      ctx.fillRect(sx + 6, floorY - 76 + i * 12, 14, 4);
+    }
+
+    ctx.restore();
+  }
+
+  function drawOverheadLights(ctx, width) {
+    ctx.save();
+    const count = 4;
+    const spacing = width / (count + 1);
+    for (let i = 1; i <= count; i += 1) {
+      const lx = spacing * i;
+      ctx.fillStyle = "rgba(34, 211, 238, 0.55)";
+      ctx.fillRect(lx - 42, 0, 84, 5);
+      const glow = ctx.createLinearGradient(lx, 5, lx, 110);
+      glow.addColorStop(0, "rgba(34, 211, 238, 0.14)");
+      glow.addColorStop(1, "rgba(34, 211, 238, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.moveTo(lx - 42, 5);
+      ctx.lineTo(lx + 42, 5);
+      ctx.lineTo(lx + 86, 110);
+      ctx.lineTo(lx - 86, 110);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function drawLabBackdrop(ctx, width, height, time) {
     const bg = ctx.createRadialGradient(width / 2, height / 2, 60, width / 2, height / 2, Math.max(width, height) * 0.65);
     bg.addColorStop(0, "#0f2044");
@@ -160,11 +366,31 @@
       drawGrid(ctx, width, height, 48, mode === "menu" ? 0.085 : 0.11);
     }
 
+    // Overhead futuristic lab lights
+    drawOverheadLights(ctx, width);
+
+    // Wall-mounted digital screens & glowing circuit boards
+    drawDigitalScreens(ctx, width, time);
+    drawCircuitBoardPanels(ctx, width, height, time);
+
+    // Subtle lab floor line
+    const floorY = height - 26;
+    ctx.save();
+    ctx.fillStyle = "rgba(8, 16, 36, 0.9)";
+    ctx.fillRect(0, floorY, width, 26);
+    ctx.strokeStyle = "rgba(34, 211, 238, 0.4)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, floorY);
+    ctx.lineTo(width, floorY);
+    ctx.stroke();
+    ctx.restore();
+
     // Horizontal scanner sweep
     const scanY = (time * 95) % height;
     const scanGrad = ctx.createLinearGradient(0, scanY - 46, 0, scanY + 4);
     scanGrad.addColorStop(0, "rgba(34, 211, 238, 0)");
-    scanGrad.addColorStop(1, "rgba(34, 211, 238, 0.18)");
+    scanGrad.addColorStop(1, "rgba(34, 211, 238, 0.14)");
     ctx.fillStyle = scanGrad;
     ctx.fillRect(0, scanY - 46, width, 50);
 
@@ -176,7 +402,7 @@
         const b = nodes[j];
         const dist = Math.hypot(a.x - b.x, a.y - b.y);
         if (dist < 145) {
-          ctx.strokeStyle = `rgba(34, 211, 238, ${(1 - dist / 145) * 0.2})`;
+          ctx.strokeStyle = `rgba(34, 211, 238, ${(1 - dist / 145) * 0.18})`;
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(a.x, a.y);
@@ -191,9 +417,15 @@
     }
     ctx.restore();
 
+    // Computers & server towers along the lab floor
+    if (width > 720) {
+      drawComputerWorkstation(ctx, Math.max(54, width * 0.06), floorY, time, 1);
+      drawComputerWorkstation(ctx, width - Math.max(184, width * 0.06 + 130), floorY, time + 1.2, -1);
+    }
+
     if (mode === "menu") {
-      drawRoboticArm(ctx, Math.max(90, width * 0.12), height, time, 1);
-      drawRoboticArm(ctx, Math.min(width - 90, width * 0.88), height, time + 1.4, -1);
+      drawRoboticArm(ctx, Math.max(120, width * 0.24), floorY, time, 1);
+      drawRoboticArm(ctx, Math.min(width - 120, width * 0.76), floorY, time + 1.4, -1);
       drones.forEach((d) => drawDrone(ctx, d, time));
     }
   }
