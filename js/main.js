@@ -66,6 +66,15 @@
   // Cute futuristic training robot
   let robot = new TrainingRobot(window.innerWidth / 2, window.innerHeight / 2);
   const keys = {};
+  let collisionCooldown = 0;
+
+  // Level 2+ moving lab blockers / obstacles
+  const createObstacles = (width, height) => [
+    { x: width * 0.25, y: height * 0.62, w: 72, h: 22, vx: 115, vy: 0, phase: 0 },
+    { x: width * 0.72, y: height * 0.74, w: 72, h: 22, vx: -130, vy: 0, phase: 1.5 },
+    { x: width * 0.5, y: height * 0.58, r: 18, vx: 95, vy: 65, isOrb: true },
+  ];
+  let obstacles = createObstacles(window.innerWidth, window.innerHeight);
 
   function drawGrid(ctx, width, height, step = 44, alpha = 0.09) {
     ctx.save();
@@ -445,6 +454,88 @@
     }
   }
 
+  function updateObstacles(dt, width, height, time) {
+    obstacles.forEach((ob) => {
+      if (ob.isOrb) {
+        ob.x += ob.vx * dt;
+        ob.y += ob.vy * dt;
+        if (ob.x - ob.r < 40 || ob.x + ob.r > width - 40) ob.vx *= -1;
+        if (ob.y - ob.r < 190 || ob.y + ob.r > height - 68) ob.vy *= -1;
+      } else {
+        ob.x += ob.vx * dt;
+        ob.y += Math.sin(time * 2.2 + ob.phase) * 28 * dt;
+        if (ob.x < 40) {
+          ob.x = 40;
+          ob.vx = Math.abs(ob.vx);
+        } else if (ob.x + ob.w > width - 40) {
+          ob.x = width - 40 - ob.w;
+          ob.vx = -Math.abs(ob.vx);
+        }
+      }
+    });
+  }
+
+  function checkObstacleCollisions() {
+    if (collisionCooldown > 0) return;
+    for (const ob of obstacles) {
+      let hit = false;
+      if (ob.isOrb) {
+        const dx = robot.x - ob.x;
+        const dy = robot.y - ob.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < robot.radius + ob.r) {
+          hit = true;
+          const nx = dx / (dist || 1);
+          const ny = dy / (dist || 1);
+          robot.vx = nx * 180;
+          robot.vy = ny * 180;
+        }
+      } else {
+        const cx = Math.max(ob.x, Math.min(robot.x, ob.x + ob.w));
+        const cy = Math.max(ob.y, Math.min(robot.y, ob.y + ob.h));
+        const dx = robot.x - cx;
+        const dy = robot.y - cy;
+        if (Math.hypot(dx, dy) < robot.radius) {
+          hit = true;
+          robot.vy = robot.y < ob.y + ob.h / 2 ? -170 : 170;
+        }
+      }
+      if (hit) {
+        collisionCooldown = 0.85;
+        robot.reactIncorrect();
+        break;
+      }
+    }
+  }
+
+  function drawObstacles(ctx) {
+    obstacles.forEach((ob) => {
+      ctx.save();
+      if (ob.isOrb) {
+        ctx.fillStyle = "rgba(239, 68, 68, 0.25)";
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = "#ef4444";
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(ob.x, ob.y, ob.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = "rgba(245, 158, 11, 0.22)";
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 2;
+        ctx.shadowColor = "#f59e0b";
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.roundRect(ob.x, ob.y, ob.w, ob.h, 8);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+  }
+
   function drawRobot(ctx, r) {
     r.draw(ctx);
   }
@@ -496,13 +587,21 @@
       updateBackground(dt, engine.width, engine.height);
 
       if (mode === "playing") {
+        if (collisionCooldown > 0) collisionCooldown = Math.max(0, collisionCooldown - dt);
         robot.update(dt, { width: engine.width, height: engine.height }, keys);
+        if (robot.level >= 2) {
+          updateObstacles(dt, engine.width, engine.height, engine.elapsedTime);
+          checkObstacleCollisions();
+        }
         timeDisplay.textContent = `${engine.elapsedTime.toFixed(1)}s`;
       }
     },
     onRender(ctx, width, height) {
       drawLabBackdrop(ctx, width, height, engine.elapsedTime);
       if (mode === "playing") {
+        if (robot.level >= 2) {
+          drawObstacles(ctx);
+        }
         drawRobot(ctx, robot);
       }
     },
@@ -633,6 +732,8 @@
     questionNumDisplay.textContent = 1;
     robot = new TrainingRobot(engine.width / 2, engine.height * 0.65);
     robot.setExpression("happy", 1.2);
+    obstacles = createObstacles(engine.width, engine.height);
+    collisionCooldown = 0;
     updateTrainingHUD();
     engine.reset();
     mainMenu.classList.add("hidden");

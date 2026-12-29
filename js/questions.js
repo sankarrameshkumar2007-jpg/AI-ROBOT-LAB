@@ -202,7 +202,10 @@ const AIQuestionBank = {
     return pool[Math.floor(Math.random() * pool.length)];
   },
   getRandomByLevel(level, excludeId = null) {
-    const levelPool = level === 1 ? AI_QUESTIONS.filter((q) => q.level === 1) : AI_QUESTIONS;
+    const levelPool =
+      level === 1
+        ? AI_QUESTIONS.filter((q) => q.level === 1)
+        : AI_QUESTIONS.filter((q) => q.level !== 1);
     const pool = excludeId ? levelPool.filter((q) => q.id !== excludeId) : levelPool;
     return pool[Math.floor(Math.random() * pool.length)];
   },
