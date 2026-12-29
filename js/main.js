@@ -572,7 +572,7 @@
           card.disabled = true;
           feedbackText.textContent = "Not quite! Try another option.";
           feedbackText.className = "feedback-text wrong";
-          robot.reactBounce();
+          robot.reactIncorrect();
         }
       });
 

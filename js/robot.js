@@ -24,6 +24,8 @@ class TrainingRobot {
     this.tilt = 0;
     this.scaleX = 1;
     this.scaleY = 1;
+    this.learningGlowTimer = 0;
+    this.shakeTimer = 0;
 
     // Expression: "idle" | "happy" | "surprised" | "excited"
     this.expression = "idle";
@@ -44,6 +46,60 @@ class TrainingRobot {
     this.expressionTimer = duration;
   }
 
+  reactCorrect(leveledUp = false) {
+    this.setExpression("excited", 1.6);
+    this.learningGlowTimer = leveledUp ? 1.8 : 1.2;
+    this.scaleX = 1.22;
+    this.scaleY = 0.8;
+    this.vy = -110;
+    this.ripples.push({
+      x: this.x,
+      y: this.y,
+      r: this.radius,
+      alpha: 0.95,
+      color: leveledUp ? "#22c55e" : "#22d3ee",
+    });
+
+    const count = leveledUp ? 18 : 12;
+    for (let i = 0; i < count; i += 1) {
+      const a = (Math.PI * 2 * i) / count + Math.random() * 0.25;
+      const spd = 70 + Math.random() * 85;
+      this.particles.push({
+        x: this.x,
+        y: this.y - 6,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 45,
+        life: 0.8 + Math.random() * 0.4,
+        maxLife: 1.2,
+        size: 3 + Math.random() * 3.5,
+        color: leveledUp ? (i % 2 === 0 ? "#22c55e" : "#facc15") : (i % 2 === 0 ? "#22d3ee" : "#4ade80"),
+      });
+    }
+  }
+
+  reactIncorrect() {
+    this.setExpression("surprised", 1.0);
+    this.shakeTimer = 0.45;
+    this.scaleX = 0.88;
+    this.scaleY = 1.14;
+    this.ripples.push({ x: this.x, y: this.y, r: this.radius * 0.85, alpha: 0.85, color: "#ef4444" });
+
+    for (let i = 0; i < 8; i += 1) {
+      const a = (Math.PI * 2 * i) / 8 + Math.random() * 0.3;
+      const spd = 50 + Math.random() * 55;
+      this.particles.push({
+        x: this.x,
+        y: this.y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        life: 0.5 + Math.random() * 0.25,
+        maxLife: 0.75,
+        size: 2.5 + Math.random() * 2.5,
+        color: i % 2 === 0 ? "#ef4444" : "#f59e0b",
+      });
+    }
+  }
+
   gainTrainingXP(amount = 10) {
     this.xp += amount;
     let leveledUp = false;
@@ -57,10 +113,7 @@ class TrainingRobot {
       leveledUp = true;
     }
 
-    this.reactPat();
-    if (leveledUp) {
-      this.ripples.push({ x: this.x, y: this.y, r: this.radius * 1.4, alpha: 1.0, color: "#22c55e" });
-    }
+    this.reactCorrect(leveledUp);
     return leveledUp;
   }
 
@@ -177,7 +230,9 @@ class TrainingRobot {
       this.blinkTimer = this.isBlinking ? 0.14 : 2.2 + Math.random() * 2.4;
     }
 
-    // Expression timer
+    // Expression & reaction timers
+    if (this.learningGlowTimer > 0) this.learningGlowTimer = Math.max(0, this.learningGlowTimer - dt);
+    if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
     if (this.expressionTimer > 0) {
       this.expressionTimer -= dt;
       if (this.expressionTimer <= 0) {
@@ -231,12 +286,29 @@ class TrainingRobot {
       ctx.restore();
     });
 
-    // Idle hover bob
+    // Idle hover bob + shake on incorrect answer
     const bobY = Math.sin(this.time * 3.2) * 5;
+    const shakeX = this.shakeTimer > 0 ? Math.sin(this.time * 55) * 5 * (this.shakeTimer / 0.45) : 0;
     const armWave = Math.sin(this.time * 4) * 0.2;
 
+    // Orbiting learning energy ring when absorbing a correct AI concept
+    if (this.learningGlowTimer > 0) {
+      ctx.save();
+      ctx.translate(this.x + shakeX, this.y + bobY);
+      ctx.strokeStyle = "rgba(34, 211, 238, 0.75)";
+      ctx.shadowColor = "#22d3ee";
+      ctx.shadowBlur = 16;
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([10, 8]);
+      ctx.rotate(this.time * 4.5);
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius + 14, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     ctx.save();
-    ctx.translate(this.x, this.y + bobY);
+    ctx.translate(this.x + shakeX, this.y + bobY);
     ctx.rotate(this.tilt);
     ctx.scale(this.scaleX, this.scaleY);
 
