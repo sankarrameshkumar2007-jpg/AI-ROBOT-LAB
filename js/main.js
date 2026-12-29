@@ -23,6 +23,7 @@
   const scoreDisplay = document.getElementById("scoreDisplay");
   const correctDisplay = document.getElementById("correctDisplay");
   const challengePanel = document.getElementById("challengePanel");
+  const questionLabel = challengePanel.querySelector(".question-label");
   const questionText = document.getElementById("questionText");
   const feedbackText = document.getElementById("feedbackText");
   const cardsGrid = document.getElementById("cardsGrid");
@@ -527,8 +528,12 @@
     feedbackText.textContent = "";
     feedbackText.className = "feedback-text";
 
-    const q = AIQuestionBank.getRandom(currentConcept ? currentConcept.id : null);
+    const q = AIQuestionBank.getRandomByLevel(robot.level, currentConcept ? currentConcept.id : null);
     currentConcept = q;
+    questionLabel.textContent =
+      robot.level === 1
+        ? "LEVEL 1 · BEGINNER TRAINING LAB"
+        : `LEVEL ${robot.level} · ADVANCED AI LAB`;
 
     // Shuffle options while tracking the correct answer
     const indexedOptions = q.options.map((text, idx) => ({

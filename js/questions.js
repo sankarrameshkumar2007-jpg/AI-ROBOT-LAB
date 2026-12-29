@@ -5,6 +5,7 @@
 const AI_QUESTIONS = [
   {
     id: "q-supervised",
+    level: 1,
     category: "Machine Learning",
     question: "In Supervised Learning, what does the model need during training?",
     options: [
@@ -18,6 +19,7 @@ const AI_QUESTIONS = [
   },
   {
     id: "q-unsupervised",
+    level: 1,
     category: "Machine Learning",
     question: "Which task is a classic example of Unsupervised Learning?",
     options: [
@@ -31,6 +33,7 @@ const AI_QUESTIONS = [
   },
   {
     id: "q-reinforcement",
+    level: 1,
     category: "Machine Learning",
     question: "How does a Reinforcement Learning agent learn to make better decisions?",
     options: [
@@ -122,6 +125,7 @@ const AI_QUESTIONS = [
   },
   {
     id: "q-nlp-tokenization",
+    level: 1,
     category: "Natural Language Processing",
     question: "What is Tokenization in Natural Language Processing?",
     options: [
@@ -161,6 +165,7 @@ const AI_QUESTIONS = [
   },
   {
     id: "q-rob-sensors",
+    level: 1,
     category: "Robotics",
     question: "In a robot, what is the difference between a sensor and an actuator?",
     options: [
@@ -174,6 +179,7 @@ const AI_QUESTIONS = [
   },
   {
     id: "q-xai",
+    level: 1,
     category: "AI Foundations",
     question: "What is the goal of Explainable AI (XAI)?",
     options: [
@@ -193,6 +199,11 @@ const AIQuestionBank = {
   },
   getRandom(excludeId = null) {
     const pool = excludeId ? AI_QUESTIONS.filter((q) => q.id !== excludeId) : AI_QUESTIONS;
+    return pool[Math.floor(Math.random() * pool.length)];
+  },
+  getRandomByLevel(level, excludeId = null) {
+    const levelPool = level === 1 ? AI_QUESTIONS.filter((q) => q.level === 1) : AI_QUESTIONS;
+    const pool = excludeId ? levelPool.filter((q) => q.id !== excludeId) : levelPool;
     return pool[Math.floor(Math.random() * pool.length)];
   },
 };
