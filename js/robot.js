@@ -13,11 +13,12 @@ class TrainingRobot {
     this.baseSpeed = 260;
     this.speed = this.baseSpeed;
 
-    // Training progress & learning ability
+    // Training progress, stage & learning ability
     this.level = 1;
     this.xp = 0;
     this.xpToNextLevel = 30;
     this.learningAbility = 100;
+    this.stageName = "Perception & Basics";
 
     // Animation state
     this.time = 0;
@@ -110,6 +111,9 @@ class TrainingRobot {
       this.xpToNextLevel = 30 + (this.level - 1) * 10;
       this.learningAbility += 15;
       this.speed = this.baseSpeed + (this.level - 1) * 20;
+      if (this.level === 2) this.stageName = "Pattern Recognition";
+      else if (this.level === 3) this.stageName = "Neural Reasoning";
+      else if (this.level >= 4) this.stageName = "Autonomous Mastery";
       leveledUp = true;
     }
 

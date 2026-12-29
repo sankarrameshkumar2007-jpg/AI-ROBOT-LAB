@@ -21,6 +21,7 @@
 
   const hudBar = document.getElementById("hudBar");
   const levelDisplay = document.getElementById("levelDisplay");
+  const stageDisplay = document.getElementById("stageDisplay");
   const abilityDisplay = document.getElementById("abilityDisplay");
   const xpFill = document.getElementById("xpFill");
   const questionNumDisplay = document.getElementById("questionNumDisplay");
@@ -543,6 +544,7 @@
 
   function updateTrainingHUD() {
     levelDisplay.textContent = robot.level;
+    stageDisplay.textContent = robot.stageName;
     abilityDisplay.textContent = `${robot.learningAbility}%`;
     const pct = Math.min(100, Math.round((robot.xp / robot.xpToNextLevel) * 100));
     xpFill.style.width = `${pct}%`;
@@ -705,7 +707,7 @@
           updateTrainingHUD();
 
           feedbackText.textContent = leveledUp
-            ? `LEVEL UP! +${pointsEarned} pts (+25 training bonus) — Level ${robot.level}! ${q.explanation}`
+            ? `STAGE UNLOCKED! ${robot.stageName} (Level ${robot.level} · +${pointsEarned} pts). ${q.explanation}`
             : `Correct! +10 pts & +10 Training XP. ${q.explanation}`;
           feedbackText.className = "feedback-text correct";
 
