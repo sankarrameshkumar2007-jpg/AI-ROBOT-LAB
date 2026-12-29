@@ -19,6 +19,7 @@
   const levelDisplay = document.getElementById("levelDisplay");
   const abilityDisplay = document.getElementById("abilityDisplay");
   const xpFill = document.getElementById("xpFill");
+  const questionNumDisplay = document.getElementById("questionNumDisplay");
   const scoreDisplay = document.getElementById("scoreDisplay");
   const correctDisplay = document.getElementById("correctDisplay");
   const challengePanel = document.getElementById("challengePanel");
@@ -36,6 +37,7 @@
   let showGrid = true;
   let score = 0;
   let correctCount = 0;
+  let questionNumber = 0;
   let currentConcept = null;
   let roundLocked = false;
   let nextRoundTimer = null;
@@ -520,6 +522,8 @@
       nextRoundTimer = null;
     }
     roundLocked = false;
+    questionNumber += 1;
+    questionNumDisplay.textContent = questionNumber;
     feedbackText.textContent = "";
     feedbackText.className = "feedback-text";
 
@@ -603,8 +607,10 @@
     mode = "playing";
     score = 0;
     correctCount = 0;
+    questionNumber = 0;
     scoreDisplay.textContent = score;
     correctDisplay.textContent = correctCount;
+    questionNumDisplay.textContent = 1;
     robot = new TrainingRobot(engine.width / 2, engine.height * 0.65);
     robot.setExpression("happy", 1.2);
     updateTrainingHUD();
