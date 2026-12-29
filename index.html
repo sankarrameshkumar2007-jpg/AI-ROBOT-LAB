@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Robot Lab</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="lab-header">
+      <div class="brand">
+        <span class="status-dot" id="statusDot"></span>
+        <h1>AI Robot Lab</h1>
+      </div>
+      <div class="hud">
+        <span class="hud-item">FPS: <strong id="fpsDisplay">0</strong></span>
+        <span class="hud-item">Time: <strong id="timeDisplay">0.0s</strong></span>
+        <span class="hud-item">State: <strong id="stateDisplay">Running</strong></span>
+      </div>
+    </header>
+
+    <main class="stage-container">
+      <canvas id="labCanvas" width="960" height="540">
+        Your browser does not support the HTML5 Canvas element.
+      </canvas>
+    </main>
+
+    <footer class="controls-bar">
+      <button id="toggleRunBtn" class="btn btn-primary" type="button">Pause</button>
+      <button id="resetBtn" class="btn" type="button">Reset</button>
+      <button id="toggleGridBtn" class="btn" type="button">Hide Grid</button>
+    </footer>
+  </div>
+
+  <script src="js/engine.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
