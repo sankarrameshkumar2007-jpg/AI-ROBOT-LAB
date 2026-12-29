@@ -16,14 +16,24 @@
   const closeInstructionsBtn = document.getElementById("closeInstructionsBtn");
 
   const hudBar = document.getElementById("hudBar");
+  const scoreDisplay = document.getElementById("scoreDisplay");
+  const challengePanel = document.getElementById("challengePanel");
+  const questionText = document.getElementById("questionText");
+  const feedbackText = document.getElementById("feedbackText");
+  const cardsGrid = document.getElementById("cardsGrid");
   const controlsBar = document.getElementById("controlsBar");
   const toggleRunBtn = document.getElementById("toggleRunBtn");
+  const nextQuestionBtn = document.getElementById("nextQuestionBtn");
   const resetBtn = document.getElementById("resetBtn");
   const toggleGridBtn = document.getElementById("toggleGridBtn");
   const menuBtn = document.getElementById("menuBtn");
 
   let mode = "menu"; // "menu" | "playing"
   let showGrid = true;
+  let score = 0;
+  let currentConcept = null;
+  let roundLocked = false;
+  let nextRoundTimer = null;
 
   // Circuit network nodes for animated robotics background
   const nodes = Array.from({ length: 36 }, () => ({
@@ -492,24 +502,99 @@
 
   window.addEventListener("resize", handleResize);
 
+  function loadQuestion() {
+    if (nextRoundTimer) {
+      clearTimeout(nextRoundTimer);
+      nextRoundTimer = null;
+    }
+    roundLocked = false;
+    feedbackText.textContent = "";
+    feedbackText.className = "feedback-text";
+
+    const all = AIConceptDB.getAll();
+    const target = all[Math.floor(Math.random() * all.length)];
+    currentConcept = target;
+
+    // Pick 3 distractors
+    const distractors = all
+      .filter((c) => c.id !== target.id)
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3);
+
+    const options = [target, ...distractors].sort(() => Math.random() - 0.5);
+
+    questionText.textContent = `Which AI concept matches: "${target.summary}"`;
+    cardsGrid.innerHTML = "";
+
+    options.forEach((concept) => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "concept-card";
+      card.innerHTML = `
+        <div class="card-meta">
+          <span>${concept.category}</span>
+          <span class="card-difficulty">${concept.difficulty}</span>
+        </div>
+        <div class="card-title">${concept.title}</div>
+      `;
+
+      card.addEventListener("click", () => {
+        if (roundLocked || mode !== "playing") return;
+
+        if (concept.id === currentConcept.id) {
+          roundLocked = true;
+          card.classList.add("correct");
+          score += 10;
+          scoreDisplay.textContent = score;
+          feedbackText.textContent = `Correct! Example: ${concept.example}`;
+          feedbackText.className = "feedback-text correct";
+          robot.reactPat();
+
+          Array.from(cardsGrid.children).forEach((btn) => {
+            btn.disabled = true;
+          });
+
+          nextRoundTimer = setTimeout(loadQuestion, 1400);
+        } else {
+          card.classList.add("wrong");
+          card.disabled = true;
+          feedbackText.textContent = `Not quite! Hint: Category is ${currentConcept.category}.`;
+          feedbackText.className = "feedback-text wrong";
+          robot.reactBounce();
+        }
+      });
+
+      cardsGrid.appendChild(card);
+    });
+  }
+
   function showMenu() {
     mode = "menu";
+    if (nextRoundTimer) {
+      clearTimeout(nextRoundTimer);
+      nextRoundTimer = null;
+    }
     mainMenu.classList.remove("hidden");
     instructionsModal.classList.add("hidden");
     hudBar.classList.add("hidden");
+    challengePanel.classList.add("hidden");
     controlsBar.classList.add("hidden");
     if (!engine.running) engine.start();
   }
 
   function startGame() {
     mode = "playing";
-    robot = new TrainingRobot(engine.width / 2, engine.height / 2);
+    score = 0;
+    scoreDisplay.textContent = score;
+    robot = new TrainingRobot(engine.width / 2, engine.height * 0.65);
     robot.setExpression("happy", 1.2);
     engine.reset();
     mainMenu.classList.add("hidden");
     instructionsModal.classList.add("hidden");
     hudBar.classList.remove("hidden");
+    challengePanel.classList.remove("hidden");
     controlsBar.classList.remove("hidden");
+    loadQuestion();
     if (!engine.running) engine.start();
     updateHUD({ fps: engine.fps, elapsedTime: engine.elapsedTime, running: engine.running });
   }
@@ -548,6 +633,10 @@
       drawLabBackdrop(engine.ctx, engine.width, engine.height, engine.elapsedTime);
       if (mode === "playing") drawRobot(engine.ctx, robot);
     }
+  });
+
+  nextQuestionBtn.addEventListener("click", () => {
+    if (mode === "playing") loadQuestion();
   });
 
   menuBtn.addEventListener("click", showMenu);

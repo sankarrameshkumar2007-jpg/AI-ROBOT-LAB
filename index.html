@@ -55,15 +55,27 @@
         <span class="hud-title">AI ROBOT LAB</span>
       </div>
       <div class="hud-stats">
+        <span>Score: <strong id="scoreDisplay">0</strong></span>
         <span>FPS: <strong id="fpsDisplay">0</strong></span>
         <span>Time: <strong id="timeDisplay">0.0s</strong></span>
         <span>State: <strong id="stateDisplay">Running</strong></span>
       </div>
     </div>
 
+    <!-- Interactive AI Concept Challenge (shown during gameplay) -->
+    <div class="challenge-panel hidden" id="challengePanel">
+      <div class="question-box">
+        <span class="question-label">AI CONCEPT CHALLENGE</span>
+        <p class="question-text" id="questionText">Loading AI concept...</p>
+        <p class="feedback-text" id="feedbackText"></p>
+      </div>
+      <div class="cards-grid" id="cardsGrid" role="group" aria-label="AI Concept Options"></div>
+    </div>
+
     <!-- Minimal Floating Controls (shown during gameplay) -->
     <div class="controls-bar hidden" id="controlsBar">
       <button id="toggleRunBtn" class="btn btn-primary" type="button">Pause</button>
+      <button id="nextQuestionBtn" class="btn" type="button">Next Concept</button>
       <button id="resetBtn" class="btn" type="button">Reset</button>
       <button id="toggleGridBtn" class="btn" type="button">Hide Grid</button>
       <button id="menuBtn" class="btn" type="button">Menu</button>
