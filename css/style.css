@@ -267,6 +267,14 @@ canvas#labCanvas {
   font-variant-numeric: tabular-nums;
 }
 
+.hud-stats strong.timer-warn {
+  color: var(--warning);
+}
+
+.hud-stats strong.timer-danger {
+  color: #f87171;
+}
+
 .xp-wrap {
   display: inline-flex;
   align-items: center;

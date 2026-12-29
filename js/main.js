@@ -44,6 +44,7 @@
   let correctCount = 0;
   let questionNumber = 0;
   let level1Completed = false;
+  let questionTimeLeft = 0;
   let currentConcept = null;
   let roundLocked = false;
   let nextRoundTimer = null;
@@ -592,8 +593,27 @@
         if (robot.level >= 2) {
           updateObstacles(dt, engine.width, engine.height, engine.elapsedTime);
           checkObstacleCollisions();
+
+          if (!roundLocked && levelCompleteModal.classList.contains("hidden")) {
+            questionTimeLeft = Math.max(0, questionTimeLeft - dt);
+            timeDisplay.textContent = `${questionTimeLeft.toFixed(1)}s`;
+            timeDisplay.classList.toggle("timer-warn", questionTimeLeft <= 6 && questionTimeLeft > 3);
+            timeDisplay.classList.toggle("timer-danger", questionTimeLeft <= 3);
+
+            if (questionTimeLeft <= 0) {
+              roundLocked = true;
+              feedbackText.textContent = "Time's up! Loading next question...";
+              feedbackText.className = "feedback-text wrong";
+              robot.reactIncorrect();
+              Array.from(cardsGrid.children).forEach((btn) => {
+                btn.disabled = true;
+              });
+              nextRoundTimer = setTimeout(loadQuestion, 1200);
+            }
+          }
+        } else {
+          timeDisplay.textContent = `${engine.elapsedTime.toFixed(1)}s`;
         }
-        timeDisplay.textContent = `${engine.elapsedTime.toFixed(1)}s`;
       }
     },
     onRender(ctx, width, height) {
@@ -631,6 +651,15 @@
     questionNumDisplay.textContent = questionNumber;
     feedbackText.textContent = "";
     feedbackText.className = "feedback-text";
+
+    // Level 2+ uses a tighter countdown timer per question
+    if (robot.level >= 2) {
+      questionTimeLeft = Math.max(10, 17 - robot.level * 2);
+      timeDisplay.textContent = `${questionTimeLeft.toFixed(1)}s`;
+    } else {
+      questionTimeLeft = 0;
+      timeDisplay.classList.remove("timer-warn", "timer-danger");
+    }
 
     const q = AIQuestionBank.getRandomByLevel(robot.level, currentConcept ? currentConcept.id : null);
     currentConcept = q;
@@ -696,7 +725,12 @@
         } else {
           card.classList.add("wrong");
           card.disabled = true;
-          feedbackText.textContent = "Not quite! Try another option.";
+          if (robot.level >= 2) {
+            questionTimeLeft = Math.max(0, questionTimeLeft - 2);
+            feedbackText.textContent = "Not quite! -2s penalty — try another option.";
+          } else {
+            feedbackText.textContent = "Not quite! Try another option.";
+          }
           feedbackText.className = "feedback-text wrong";
           robot.reactIncorrect();
         }
