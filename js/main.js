@@ -19,6 +19,15 @@
   const continueLevel2Btn = document.getElementById("continueLevel2Btn");
   const completeMenuBtn = document.getElementById("completeMenuBtn");
 
+  const victoryModal = document.getElementById("victoryModal");
+  const victorySummary = document.getElementById("victorySummary");
+  const victoryRestartBtn = document.getElementById("victoryRestartBtn");
+  const victoryMenuBtn = document.getElementById("victoryMenuBtn");
+  const gameOverModal = document.getElementById("gameOverModal");
+  const gameOverSummary = document.getElementById("gameOverSummary");
+  const gameOverRestartBtn = document.getElementById("gameOverRestartBtn");
+  const gameOverMenuBtn = document.getElementById("gameOverMenuBtn");
+
   const hudBar = document.getElementById("hudBar");
   const levelDisplay = document.getElementById("levelDisplay");
   const stageDisplay = document.getElementById("stageDisplay");
@@ -27,6 +36,7 @@
   const questionNumDisplay = document.getElementById("questionNumDisplay");
   const scoreDisplay = document.getElementById("scoreDisplay");
   const correctDisplay = document.getElementById("correctDisplay");
+  const livesDisplay = document.getElementById("livesDisplay");
   const challengePanel = document.getElementById("challengePanel");
   const questionLabel = challengePanel.querySelector(".question-label");
   const questionText = document.getElementById("questionText");
@@ -35,14 +45,18 @@
   const controlsBar = document.getElementById("controlsBar");
   const toggleRunBtn = document.getElementById("toggleRunBtn");
   const nextQuestionBtn = document.getElementById("nextQuestionBtn");
+  const soundToggleBtn = document.getElementById("soundToggleBtn");
   const resetBtn = document.getElementById("resetBtn");
   const toggleGridBtn = document.getElementById("toggleGridBtn");
   const menuBtn = document.getElementById("menuBtn");
+
+  const sound = new SoundManager();
 
   let mode = "menu"; // "menu" | "playing"
   let showGrid = true;
   let score = 0;
   let correctCount = 0;
+  let lives = 3;
   let questionNumber = 0;
   let level1Completed = false;
   let questionTimeLeft = 0;
@@ -604,13 +618,15 @@
 
             if (questionTimeLeft <= 0) {
               roundLocked = true;
-              feedbackText.textContent = "Time's up! Loading next question...";
+              sound.playWrong();
               feedbackText.className = "feedback-text wrong";
               robot.reactIncorrect();
               Array.from(cardsGrid.children).forEach((btn) => {
                 btn.disabled = true;
               });
-              nextRoundTimer = setTimeout(loadQuestion, 1200);
+              if (!loseLife("Time's up!")) {
+                nextRoundTimer = setTimeout(loadQuestion, 1200);
+              }
             }
           }
         } else {
@@ -642,6 +658,31 @@
   }
 
   window.addEventListener("resize", handleResize);
+
+  function triggerVictory() {
+    roundLocked = true;
+    sound.playVictory();
+    victorySummary.textContent = `You trained your AI robot to Autonomous Mastery (Level ${robot.level}, ${robot.learningAbility}% Learning) with ${correctCount} correct answers and a final score of ${score}!`;
+    victoryModal.classList.remove("hidden");
+  }
+
+  function triggerGameOver() {
+    roundLocked = true;
+    sound.playGameOver();
+    gameOverSummary.textContent = `Your robot ran out of shields at Level ${robot.level} (${robot.stageName}). Final Score: ${score} (${correctCount} correct).`;
+    gameOverModal.classList.remove("hidden");
+  }
+
+  function loseLife(reasonText) {
+    lives = Math.max(0, lives - 1);
+    livesDisplay.textContent = lives;
+    if (lives <= 0) {
+      triggerGameOver();
+      return true;
+    }
+    feedbackText.textContent = `${reasonText} (${lives} shield${lives === 1 ? "" : "s"} left)`;
+    return false;
+  }
 
   function loadQuestion() {
     if (nextRoundTimer) {
@@ -706,6 +747,12 @@
           correctDisplay.textContent = correctCount;
           updateTrainingHUD();
 
+          if (leveledUp) {
+            sound.playLevelUp();
+          } else {
+            sound.playCorrect();
+          }
+
           feedbackText.textContent = leveledUp
             ? `STAGE UNLOCKED! ${robot.stageName} (Level ${robot.level} · +${pointsEarned} pts). ${q.explanation}`
             : `Correct! +10 pts & +10 Training XP. ${q.explanation}`;
@@ -716,7 +763,9 @@
           });
 
           nextRoundTimer = setTimeout(() => {
-            if (robot.level >= 2 && !level1Completed) {
+            if (robot.level >= 4) {
+              triggerVictory();
+            } else if (robot.level >= 2 && !level1Completed) {
               level1Completed = true;
               completeSummary.textContent = `You answered ${correctCount} questions correctly (Score: ${score}) and trained your robot to Level ${robot.level} (${robot.learningAbility}% Learning Ability)!`;
               levelCompleteModal.classList.remove("hidden");
@@ -727,14 +776,15 @@
         } else {
           card.classList.add("wrong");
           card.disabled = true;
+          sound.playWrong();
+          robot.reactIncorrect();
+          feedbackText.className = "feedback-text wrong";
           if (robot.level >= 2) {
             questionTimeLeft = Math.max(0, questionTimeLeft - 2);
-            feedbackText.textContent = "Not quite! -2s penalty — try another option.";
+            loseLife("Not quite! -2s penalty");
           } else {
             feedbackText.textContent = "Not quite! Try another option.";
           }
-          feedbackText.className = "feedback-text wrong";
-          robot.reactIncorrect();
         }
       });
 
@@ -744,6 +794,8 @@
 
   function showMenu() {
     mode = "menu";
+    sound.playClick();
+    sound.stopMusic();
     if (nextRoundTimer) {
       clearTimeout(nextRoundTimer);
       nextRoundTimer = null;
@@ -751,6 +803,8 @@
     mainMenu.classList.remove("hidden");
     instructionsModal.classList.add("hidden");
     levelCompleteModal.classList.add("hidden");
+    victoryModal.classList.add("hidden");
+    gameOverModal.classList.add("hidden");
     hudBar.classList.add("hidden");
     challengePanel.classList.add("hidden");
     controlsBar.classList.add("hidden");
@@ -759,12 +813,16 @@
 
   function startGame() {
     mode = "playing";
+    sound.playClick();
+    sound.startMusic();
     score = 0;
     correctCount = 0;
+    lives = 3;
     questionNumber = 0;
     level1Completed = false;
     scoreDisplay.textContent = score;
     correctDisplay.textContent = correctCount;
+    livesDisplay.textContent = lives;
     questionNumDisplay.textContent = 1;
     robot = new TrainingRobot(engine.width / 2, engine.height * 0.65);
     robot.setExpression("happy", 1.2);
@@ -775,6 +833,8 @@
     mainMenu.classList.add("hidden");
     instructionsModal.classList.add("hidden");
     levelCompleteModal.classList.add("hidden");
+    victoryModal.classList.add("hidden");
+    gameOverModal.classList.add("hidden");
     hudBar.classList.remove("hidden");
     challengePanel.classList.remove("hidden");
     controlsBar.classList.remove("hidden");
@@ -806,17 +866,18 @@
     updateHUD({ fps: engine.fps, elapsedTime: engine.elapsedTime, running: isRunning });
   });
 
-  resetBtn.addEventListener("click", () => {
-    if (mode !== "playing") return;
-    robot = new TrainingRobot(engine.width / 2, engine.height / 2);
-    robot.setExpression("happy", 1.0);
-    updateTrainingHUD();
-    engine.reset();
-    if (!engine.running) {
-      drawLabBackdrop(engine.ctx, engine.width, engine.height, engine.elapsedTime);
-      drawRobot(engine.ctx, robot);
-    }
+  victoryRestartBtn.addEventListener("click", startGame);
+  victoryMenuBtn.addEventListener("click", showMenu);
+  gameOverRestartBtn.addEventListener("click", startGame);
+  gameOverMenuBtn.addEventListener("click", showMenu);
+
+  soundToggleBtn.addEventListener("click", () => {
+    const isMuted = sound.toggleMute();
+    soundToggleBtn.textContent = isMuted ? "Sound: Off" : "Sound: On";
+    if (!isMuted) sound.playClick();
   });
+
+  resetBtn.addEventListener("click", startGame);
 
   toggleGridBtn.addEventListener("click", () => {
     showGrid = !showGrid;
