@@ -20,6 +20,7 @@
   const abilityDisplay = document.getElementById("abilityDisplay");
   const xpFill = document.getElementById("xpFill");
   const scoreDisplay = document.getElementById("scoreDisplay");
+  const correctDisplay = document.getElementById("correctDisplay");
   const challengePanel = document.getElementById("challengePanel");
   const questionText = document.getElementById("questionText");
   const feedbackText = document.getElementById("feedbackText");
@@ -34,6 +35,7 @@
   let mode = "menu"; // "menu" | "playing"
   let showGrid = true;
   let score = 0;
+  let correctCount = 0;
   let currentConcept = null;
   let roundLocked = false;
   let nextRoundTimer = null;
@@ -552,14 +554,17 @@
         if (opt.isCorrect) {
           roundLocked = true;
           card.classList.add("correct");
-          score += 10;
-          scoreDisplay.textContent = score;
+          correctCount += 1;
           const leveledUp = robot.gainTrainingXP(10);
+          const pointsEarned = leveledUp ? 35 : 10;
+          score += pointsEarned;
+          scoreDisplay.textContent = score;
+          correctDisplay.textContent = correctCount;
           updateTrainingHUD();
 
           feedbackText.textContent = leveledUp
-            ? `LEVEL UP! Robot reached Level ${robot.level} (Learning ${robot.learningAbility}%). ${q.explanation}`
-            : `Correct! +10 Training XP. ${q.explanation}`;
+            ? `LEVEL UP! +${pointsEarned} pts (+25 training bonus) — Level ${robot.level}! ${q.explanation}`
+            : `Correct! +10 pts & +10 Training XP. ${q.explanation}`;
           feedbackText.className = "feedback-text correct";
 
           Array.from(cardsGrid.children).forEach((btn) => {
@@ -597,7 +602,9 @@
   function startGame() {
     mode = "playing";
     score = 0;
+    correctCount = 0;
     scoreDisplay.textContent = score;
+    correctDisplay.textContent = correctCount;
     robot = new TrainingRobot(engine.width / 2, engine.height * 0.65);
     robot.setExpression("happy", 1.2);
     updateTrainingHUD();
