@@ -14,6 +14,10 @@
   const playBtn = document.getElementById("playBtn");
   const instructionsBtn = document.getElementById("instructionsBtn");
   const closeInstructionsBtn = document.getElementById("closeInstructionsBtn");
+  const levelCompleteModal = document.getElementById("levelCompleteModal");
+  const completeSummary = document.getElementById("completeSummary");
+  const continueLevel2Btn = document.getElementById("continueLevel2Btn");
+  const completeMenuBtn = document.getElementById("completeMenuBtn");
 
   const hudBar = document.getElementById("hudBar");
   const levelDisplay = document.getElementById("levelDisplay");
@@ -39,6 +43,7 @@
   let score = 0;
   let correctCount = 0;
   let questionNumber = 0;
+  let level1Completed = false;
   let currentConcept = null;
   let roundLocked = false;
   let nextRoundTimer = null;
@@ -580,7 +585,15 @@
             btn.disabled = true;
           });
 
-          nextRoundTimer = setTimeout(loadQuestion, 1700);
+          nextRoundTimer = setTimeout(() => {
+            if (robot.level >= 2 && !level1Completed) {
+              level1Completed = true;
+              completeSummary.textContent = `You answered ${correctCount} questions correctly (Score: ${score}) and trained your robot to Level ${robot.level} (${robot.learningAbility}% Learning Ability)!`;
+              levelCompleteModal.classList.remove("hidden");
+            } else {
+              loadQuestion();
+            }
+          }, 1700);
         } else {
           card.classList.add("wrong");
           card.disabled = true;
@@ -602,6 +615,7 @@
     }
     mainMenu.classList.remove("hidden");
     instructionsModal.classList.add("hidden");
+    levelCompleteModal.classList.add("hidden");
     hudBar.classList.add("hidden");
     challengePanel.classList.add("hidden");
     controlsBar.classList.add("hidden");
@@ -613,6 +627,7 @@
     score = 0;
     correctCount = 0;
     questionNumber = 0;
+    level1Completed = false;
     scoreDisplay.textContent = score;
     correctDisplay.textContent = correctCount;
     questionNumDisplay.textContent = 1;
@@ -622,6 +637,7 @@
     engine.reset();
     mainMenu.classList.add("hidden");
     instructionsModal.classList.add("hidden");
+    levelCompleteModal.classList.add("hidden");
     hudBar.classList.remove("hidden");
     challengePanel.classList.remove("hidden");
     controlsBar.classList.remove("hidden");
@@ -639,6 +655,13 @@
     instructionsModal.classList.add("hidden");
     mainMenu.classList.remove("hidden");
   });
+
+  continueLevel2Btn.addEventListener("click", () => {
+    levelCompleteModal.classList.add("hidden");
+    loadQuestion();
+  });
+
+  completeMenuBtn.addEventListener("click", showMenu);
 
   toggleRunBtn.addEventListener("click", () => {
     if (mode !== "playing") return;
