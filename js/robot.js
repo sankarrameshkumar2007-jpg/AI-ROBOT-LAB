@@ -10,7 +10,14 @@ class TrainingRobot {
     this.vx = 0;
     this.vy = 0;
     this.radius = 30;
-    this.speed = 260;
+    this.baseSpeed = 260;
+    this.speed = this.baseSpeed;
+
+    // Training progress & learning ability
+    this.level = 1;
+    this.xp = 0;
+    this.xpToNextLevel = 30;
+    this.learningAbility = 100;
 
     // Animation state
     this.time = 0;
@@ -35,6 +42,26 @@ class TrainingRobot {
   setExpression(name, duration = 1.2) {
     this.expression = name;
     this.expressionTimer = duration;
+  }
+
+  gainTrainingXP(amount = 10) {
+    this.xp += amount;
+    let leveledUp = false;
+
+    while (this.xp >= this.xpToNextLevel) {
+      this.xp -= this.xpToNextLevel;
+      this.level += 1;
+      this.xpToNextLevel = 30 + (this.level - 1) * 10;
+      this.learningAbility += 15;
+      this.speed = this.baseSpeed + (this.level - 1) * 20;
+      leveledUp = true;
+    }
+
+    this.reactPat();
+    if (leveledUp) {
+      this.ripples.push({ x: this.x, y: this.y, r: this.radius * 1.4, alpha: 1.0, color: "#22c55e" });
+    }
+    return leveledUp;
   }
 
   reactPat() {

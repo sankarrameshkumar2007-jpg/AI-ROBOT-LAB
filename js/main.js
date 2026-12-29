@@ -16,6 +16,9 @@
   const closeInstructionsBtn = document.getElementById("closeInstructionsBtn");
 
   const hudBar = document.getElementById("hudBar");
+  const levelDisplay = document.getElementById("levelDisplay");
+  const abilityDisplay = document.getElementById("abilityDisplay");
+  const xpFill = document.getElementById("xpFill");
   const scoreDisplay = document.getElementById("scoreDisplay");
   const challengePanel = document.getElementById("challengePanel");
   const questionText = document.getElementById("questionText");
@@ -436,6 +439,13 @@
     r.draw(ctx);
   }
 
+  function updateTrainingHUD() {
+    levelDisplay.textContent = robot.level;
+    abilityDisplay.textContent = `${robot.learningAbility}%`;
+    const pct = Math.min(100, Math.round((robot.xp / robot.xpToNextLevel) * 100));
+    xpFill.style.width = `${pct}%`;
+  }
+
   function updateHUD({ fps, elapsedTime, running }) {
     fpsDisplay.textContent = fps;
     timeDisplay.textContent = `${elapsedTime.toFixed(1)}s`;
@@ -544,9 +554,13 @@
           card.classList.add("correct");
           score += 10;
           scoreDisplay.textContent = score;
-          feedbackText.textContent = `Correct! ${q.explanation}`;
+          const leveledUp = robot.gainTrainingXP(10);
+          updateTrainingHUD();
+
+          feedbackText.textContent = leveledUp
+            ? `LEVEL UP! Robot reached Level ${robot.level} (Learning ${robot.learningAbility}%). ${q.explanation}`
+            : `Correct! +10 Training XP. ${q.explanation}`;
           feedbackText.className = "feedback-text correct";
-          robot.reactPat();
 
           Array.from(cardsGrid.children).forEach((btn) => {
             btn.disabled = true;
@@ -586,6 +600,7 @@
     scoreDisplay.textContent = score;
     robot = new TrainingRobot(engine.width / 2, engine.height * 0.65);
     robot.setExpression("happy", 1.2);
+    updateTrainingHUD();
     engine.reset();
     mainMenu.classList.add("hidden");
     instructionsModal.classList.add("hidden");
@@ -617,6 +632,7 @@
     if (mode !== "playing") return;
     robot = new TrainingRobot(engine.width / 2, engine.height / 2);
     robot.setExpression("happy", 1.0);
+    updateTrainingHUD();
     engine.reset();
     if (!engine.running) {
       drawLabBackdrop(engine.ctx, engine.width, engine.height, engine.elapsedTime);
