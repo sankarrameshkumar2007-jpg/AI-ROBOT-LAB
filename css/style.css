@@ -398,14 +398,34 @@ canvas#labCanvas {
 }
 
 .concept-card.correct {
-  border-color: var(--green);
-  background: rgba(20, 60, 42, 0.9);
-  box-shadow: 0 0 20px rgba(34, 197, 94, 0.35);
+  border-color: #22c55e;
+  background: rgba(16, 72, 44, 0.92);
+  box-shadow: 0 0 22px rgba(34, 197, 94, 0.45);
+}
+
+.concept-card.correct .card-meta::after {
+  content: "✓ CORRECT";
+  color: #4ade80;
+  font-weight: 800;
 }
 
 .concept-card.wrong {
   border-color: #ef4444;
-  background: rgba(68, 20, 28, 0.88);
+  background: rgba(82, 18, 28, 0.92);
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.4);
+  animation: wrongShake 0.3s ease;
+}
+
+.concept-card.wrong .card-meta::after {
+  content: "✕ INCORRECT";
+  color: #f87171;
+  font-weight: 800;
+}
+
+@keyframes wrongShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
 }
 
 .card-meta {
